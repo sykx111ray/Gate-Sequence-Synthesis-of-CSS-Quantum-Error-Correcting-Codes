@@ -292,6 +292,16 @@ Steane、RS d=3、Reed-Muller、Hamming 15,7 上 Oracle=MinDeg，V-Net 不会产
 
 ---
 
+## 9. 未来工作
+
+1. **MinDeg + MCTS V-Net 联合搜索**：本报告确立了 MinDeg 作为 pivot 选择的强基线。一个自然的下一步是将 MinDeg 嵌入 MCTS 搜索树中——用 MinDeg 限制每步的候选集（仅展开同 degree 列），然后用 Phase 1 的 MCTS rollout V-Net（Steane 码上已验证 6.7× 加速）估算每条 tie-breaking 路径的价值。预测效果：搜索树变窄 → 同时间搜更深 → 可能在 BB 码上找到更优的跨步 tie-breaking 组合。风险：MinDeg 已经大大压缩了随机方差，MCTS 的增量收益在 grid 码上可能有限，但在 torus 码上可能打开新的优化维度。
+
+2. **跨步 V-Net 架构**：当前 V-Net 仅作用于 Step 0。BB 码上 Oracle 与 MinDeg 的 30-69% 差距分散在全部消元步中，需要 multi-step 协调决策。可能的方案包括：(a) 用 RL/DAgger 训练 step-wise policy network；(b) 用 MCTS 直接搜索 MinDeg 约束下的跨步 tie-breaking 空间。
+
+3. **BB288 反例的机制验证**：通过 pivot qubit 位置热图和路径长度分布分析，确认 MinDeg 在大 torus 上退化的具体原因（多项式参数耦合 vs 单纯的 torus 尺寸效应）。
+
+---
+
 ## A. 复现
 
 ```bash
