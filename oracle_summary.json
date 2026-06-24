@@ -1,0 +1,264 @@
+{
+  "7_1_3_Steane_Code": {
+    "code": "7_1_3_Steane_Code",
+    "topology": "all-to-all",
+    "n_qubits": 7,
+    "n_x_stabs": 3,
+    "method": "dfs",
+    "oracle_total": 9,
+    "oracle_cnot": 9,
+    "oracle_swap": 0,
+    "dfs_info": "nodes=4, time=0.0s",
+    "mindeg_random": {
+      "total_mean": 9.0,
+      "total_std": 0.0,
+      "total_min": 9,
+      "total_max": 9,
+      "cnot_mean": 9.0,
+      "cnot_std": 0.0,
+      "swap_mean": 0.0,
+      "swap_std": 0.0
+    }
+  },
+  "9_1_3_Rotated_Surface_Logical_0": {
+    "code": "9_1_3_Rotated_Surface_Logical_0",
+    "topology": "grid(3x3)",
+    "n_qubits": 9,
+    "n_x_stabs": 4,
+    "method": "dfs",
+    "oracle_total": 20,
+    "oracle_cnot": 8,
+    "oracle_swap": 12,
+    "dfs_info": "nodes=21, time=0.0s",
+    "mindeg_random": {
+      "total_mean": 20.0,
+      "total_std": 0.0,
+      "total_min": 20,
+      "total_max": 20,
+      "cnot_mean": 8.0,
+      "cnot_std": 0.0,
+      "swap_mean": 12.0,
+      "swap_std": 0.0
+    }
+  },
+  "15_1_3_Reed_Muller_Code": {
+    "code": "15_1_3_Reed_Muller_Code",
+    "topology": "all-to-all",
+    "n_qubits": 15,
+    "n_x_stabs": 4,
+    "method": "dfs",
+    "oracle_total": 28,
+    "oracle_cnot": 28,
+    "oracle_swap": 0,
+    "dfs_info": "nodes=12, time=0.0s",
+    "mindeg_random": {
+      "total_mean": 28.0,
+      "total_std": 0.0,
+      "total_min": 28,
+      "total_max": 28,
+      "cnot_mean": 28.0,
+      "cnot_std": 0.0,
+      "swap_mean": 0.0,
+      "swap_std": 0.0
+    }
+  },
+  "15_7_3_Hamming_Code": {
+    "code": "15_7_3_Hamming_Code",
+    "topology": "all-to-all",
+    "n_qubits": 15,
+    "n_x_stabs": 4,
+    "method": "dfs",
+    "oracle_total": 28,
+    "oracle_cnot": 28,
+    "oracle_swap": 0,
+    "dfs_info": "nodes=12, time=0.0s",
+    "mindeg_random": {
+      "total_mean": 28.0,
+      "total_std": 0.0,
+      "total_min": 28,
+      "total_max": 28,
+      "cnot_mean": 28.0,
+      "cnot_std": 0.0,
+      "swap_mean": 0.0,
+      "swap_std": 0.0
+    }
+  },
+  "25_1_5_Rotated_Surface_Logical_0": {
+    "code": "25_1_5_Rotated_Surface_Logical_0",
+    "topology": "grid(5x5)",
+    "n_qubits": 25,
+    "n_x_stabs": 12,
+    "method": "dfs",
+    "oracle_total": 91,
+    "oracle_cnot": 31,
+    "oracle_swap": 60,
+    "dfs_info": "nodes=2885, time=0.1s",
+    "mindeg_random": {
+      "total_mean": 101.8,
+      "total_std": 9.1,
+      "total_min": 91,
+      "total_max": 121,
+      "cnot_mean": 31.0,
+      "cnot_std": 0.0,
+      "swap_mean": 70.8,
+      "swap_std": 9.1
+    },
+    "vnet_gates": 96
+  },
+  "72_12_6_BB_Code": {
+    "code": "72_12_6_BB_Code",
+    "topology": "bb-torus(6x6)",
+    "n_qubits": 72,
+    "n_x_stabs": 36,
+    "method": "sampling",
+    "oracle_total": 5334,
+    "oracle_cnot": 324,
+    "oracle_swap": 5010,
+    "sample_stats": {
+      "mean": 7243.6,
+      "std": 647.6,
+      "min": 5334,
+      "max": 10319,
+      "n_valid": 10000,
+      "n_failures": 0,
+      "p5": 6260,
+      "p25": 6792,
+      "p50": 7196
+    },
+    "mindeg_random": {
+      "total_mean": 7190.2,
+      "total_std": 578.6,
+      "total_min": 5929,
+      "total_max": 8943,
+      "cnot_mean": 436.1,
+      "cnot_std": 37.1,
+      "swap_mean": 6754.0,
+      "swap_std": 542.6
+    },
+    "vnet_gates": 6978
+  },
+  "90_10_10_BB_Code": {
+    "code": "90_10_10_BB_Code",
+    "topology": "bb-torus(3x15)",
+    "n_qubits": 90,
+    "n_x_stabs": 45,
+    "method": "sampling",
+    "oracle_total": 1395,
+    "oracle_cnot": 231,
+    "oracle_swap": 1164,
+    "sample_stats": {
+      "mean": 4207.0,
+      "std": 1474.9,
+      "min": 1395,
+      "max": 12175,
+      "n_valid": 10000,
+      "n_failures": 0,
+      "p5": 2334,
+      "p25": 3142,
+      "p50": 3946
+    },
+    "mindeg_random": {
+      "total_mean": 4250.3,
+      "total_std": 1383.3,
+      "total_min": 2157,
+      "total_max": 7619,
+      "cnot_mean": 337.1,
+      "cnot_std": 48.3,
+      "swap_mean": 3913.1,
+      "swap_std": 1336.0
+    }
+  },
+  "108_12_6_BB_Code": {
+    "code": "108_12_6_BB_Code",
+    "topology": "bb-torus(6x9)",
+    "n_qubits": 108,
+    "n_x_stabs": 54,
+    "method": "sampling",
+    "oracle_total": 11592,
+    "oracle_cnot": 612,
+    "oracle_swap": 10980,
+    "sample_stats": {
+      "mean": 17790.3,
+      "std": 1703.0,
+      "min": 11592,
+      "max": 26515,
+      "n_valid": 10000,
+      "n_failures": 0,
+      "p5": 15161,
+      "p25": 16573,
+      "p50": 17692
+    },
+    "mindeg_random": {
+      "total_mean": 18123.6,
+      "total_std": 1590.9,
+      "total_min": 13997,
+      "total_max": 22603,
+      "cnot_mean": 931.5,
+      "cnot_std": 79.7,
+      "swap_mean": 17192.2,
+      "swap_std": 1512.7
+    }
+  },
+  "144_12_12_Gross_Code": {
+    "code": "144_12_12_Gross_Code",
+    "topology": "bb-torus(6x12)",
+    "n_qubits": 144,
+    "n_x_stabs": 72,
+    "method": "sampling",
+    "oracle_total": 20584,
+    "oracle_cnot": 988,
+    "oracle_swap": 19596,
+    "sample_stats": {
+      "mean": 30103.7,
+      "std": 2543.3,
+      "min": 20584,
+      "max": 42294,
+      "n_valid": 10000,
+      "n_failures": 0,
+      "p5": 26079,
+      "p25": 28358,
+      "p50": 30004
+    },
+    "mindeg_random": {
+      "total_mean": 30180.2,
+      "total_std": 2544.1,
+      "total_min": 23295,
+      "total_max": 36022,
+      "cnot_mean": 1360.6,
+      "cnot_std": 101.0,
+      "swap_mean": 28819.6,
+      "swap_std": 2447.1
+    }
+  },
+  "288_12_12_BB_Code": {
+    "code": "288_12_12_BB_Code",
+    "topology": "bb-torus(12x12)",
+    "n_qubits": 288,
+    "n_x_stabs": 144,
+    "method": "sampling",
+    "oracle_total": 159362,
+    "oracle_cnot": 4478,
+    "oracle_swap": 154884,
+    "sample_stats": {
+      "mean": 193830.3,
+      "std": 10626.1,
+      "min": 159362,
+      "max": 246169,
+      "n_valid": 10000,
+      "n_failures": 0,
+      "p5": 176477,
+      "p25": 186500,
+      "p50": 193749
+    },
+    "mindeg_random": {
+      "total_mean": 193211.5,
+      "total_std": 11908.6,
+      "total_min": 162850,
+      "total_max": 222062,
+      "cnot_mean": 5429.1,
+      "cnot_std": 319.4,
+      "swap_mean": 187782.4,
+      "swap_std": 11591.4
+    }
+  }
+}
