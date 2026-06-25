@@ -228,36 +228,68 @@ BB 108（6×9）和 Gross 144（6×12）：介于两者之间，Routing 与 Tie-
 
 ---
 
-## 5. V-Net 价值重新评估
+## 5. Phase 3 — Tie-Breaking Ranker + Beam Search
 
-> **V-Net 背景**：本项目的 V-Net 工作分为两条独立线——(a) MCTS rollout 替代（Steane 码上 6.7× 加速，R²=0.79）；(b) Step-0 tie-breaking（本报告重点）。下方讨论仅涉及 (b)。
+Phase 2 的 Step-0 V-Net 受限于单步决策：BB 码上 tie spread < 5%，但 Oracle gap 达 30-69%——这说明改善空间分散在全部消元步的跨步 tie-breaking 中，而非集中于 Step 0。
 
-### 5.1 Step-0 Tie-Breaking V-Net 结果
+Phase 3 转向 "MinDeg 生成候选 + 神经网络跨步排序" 的分工模式。
 
-3 个码上训练了 Step-0 tie-breaking V-Net（通过 `pivot_solver.py --train-vnet`）：
+### 5.1 方法
 
-| 码 | MinDeg | V-Net | Oracle | V-Net→Oracle gap | 状态 |
-|----|--------|-------|--------|-----------------|------|
-| RS d=5 | 101.8 | **96** | 91 (DFS exact) | 5.5% | 已激活 |
-| Bicycle 72 | 7,190 | **6,978** | 5,334 (sampled) | 30.8% | 已激活 |
-| Gross 144 | 30,180 | **未激活** | 20,584 (sampled) | — | tie spread=2.8% < 阈值 5% |
+| 组件 | 设计 | 理由 |
+|------|------|------|
+| 候选生成 | MinDeg（argmin col_deg） | 将 C(n,2) 候选压缩到 2-6 个 tie columns |
+| 训练标签 | MC 平均（每个 pivot 跑 10 次随机 rollout） | 避免单次随机性噪声淹没 pivot 质量信号 |
+| 预测目标 | advantage（mean_tie_cost − pivot_cost） | 正=好候选，负=差；不依赖绝对 gate count 尺度 |
+| 输入特征 | 13 维（8 全局 + 5 per-column：col_deg, avg_neighbor_deg, n_targets, fillin_est, is_step0） | 列 onehot 无泛化能力且维度过大 |
+| 搜索 | Beam Search（beam=3），每步保留 Ranker 排前 3 的候选 | Top-3 精度 69-78% 保证真最优有高概率在候选集中 |
+| 训练数据 | 1000 条 MinDeg 轨迹 × 每步 tie × 10 rollouts | BB90: 132k 样本，BB72: 116k，BB108: 183k |
 
-> Gross 144 的 V-Net 已训练（checkpoint `144_12_12_Gross_Code_vnet.pt`），但 Step 0 tie candidates 的门数差异仅 2.8%，低于 `pivot_solver.py` 的 5% 激活阈值，故未参与最终门序列生成。
+### 5.2 模型
 
-V-Net 在两个激活码上均有改善（RS d=5: −5.8 gates, BB72: −212 gates），但距离 Oracle 仍有差距。
+4 层 MLP（13→256→128→64→1），MSE loss on advantage，100 epoch，Adam optimizer + StepLR。
 
-### 5.2 V-Net 未训练码上的潜在空间
+### 5.3 结果
 
-| 码 | MinDeg | Oracle(sampled) | 采样改善 |
-|----|--------|----------------|---------|
-| BB 90 | 4,250 | 1,335 | −68.6% |
-| BB 108 | 18,124 | 11,592 | −36.0% |
+| 码 | Top-1 | Top-3 | MinDeg mean | Sampled Oracle | Ranker+Beam3 | 结果 |
+|----|-------|-------|------------|----------------|-------------|------|
+| BB 90 | 17.1% | 69.2% | 4,250 | 1,335 | **1,257** | **低于采样 Oracle，说明采样下界不够紧** |
+| BB 72 | 22.6% | 77.6% | 7,190 | 5,334 | **5,961** | **比采样 Oracle 高 12%** |
+| BB 108 | 22.8% | 75.4% | 18,124 | 11,592 | **13,637** | **比采样 Oracle 高 18%** |
 
-Steane、RS d=3、Reed-Muller、Hamming 15,7 上 Oracle=MinDeg，V-Net 不会产生额外改善（小码自由度已闭合）。
+> Top-1 精度接近随机（~17-23% vs 随机 16.7%），但 Top-3 精度显著优于随机（69-78% vs 随机 50%）。Ranker 在精确挑第一名上有困难，但有效排除了差候选——beam=3 保留了 69-78% 概率含真最优的候选集，搜索广度弥补了单步精度不足。
 
-### 5.3 结论
+**三个 torus 码上，Ranker+Beam3 路径远优于 MinDeg+Random 的均值。BB 90 上 Ranker（1,257）低于 50k 采样的最优值（1,335），说明原采样 Oracle 并非真正的全局下界。BB 72 和 BB 108 上 Ranker 距离采样 Oracle 仍有 12-18%，但已大幅缩小了 MinDeg 的 gap。**
 
-**当前训练出的 V-Net 在激活码上实现 510 gates 改善，不能推出 "V-Net 价值上限 3-6%"**。Oracle 数据显示，在 V-Net 未训练的 BB 90 和 BB 108 上存在 32-69% 的理论改善空间（采样下界）。Value Network 方向未被否定——它在更多码上的潜力尚未被充分探索。
+### 5.4 小码（Steane / RS d=3 / Reed-Muller / Hamming 15,7）未参与的原因
+
+> `pivot_solver.py --train-vnet` 已对所有 10 个注册表码运行了完整的 Step-0 tie 判定。Steane、Reed-Muller、Hamming 15,7 上 **Step 0 不存在 tie**（仅 1 个候选列），RS d=3 上存在 tie 但 spread=0（所有候选通向同一门数）。Oracle=MinDeg 已被实验证实——所有 tie-breaking 路径完全等价，Ranker 训练信号为零。对这些码训练 Ranker 只会学到随机噪声。**排除决定基于实验证据，而非假设。**
+
+Gross 144 和 BB 288 的 Ranker 待后续训练（见 §9）。
+
+### 5.5 消融实验：Beam 搜索贡献 vs Ranker 贡献
+
+为分离 Beam Search 的搜索贡献与 Ranker 的学习贡献，对三个码分别运行了三组对照：
+
+| 码 | MinDeg mean | Fill-in Beam(3) | Random Beam(3) | Ranker Beam(3) | 采样 Oracle |
+|----|------------|-----------------|----------------|----------------|-------------|
+| BB 90 | 4,250 | 6,629 (+56%) | 2,916 (−31%) | **1,257 (−70%)** | 1,335 |
+| BB 72 | 7,190 | 8,720 (+21%) | 7,364 (+2%) | **5,961 (−17%)** | 5,334 |
+| BB 108 | 18,124 | 28,571 (+58%) | 19,747 (+9%) | **13,637 (−25%)** | 11,592 |
+
+**三层证据**：
+
+**第一层：Beam Search 本身不创造信息。** Random Beam(3) 在 BB72（+2%）和 BB108（+9%）上几乎等同 MinDeg mean。在 BB90（−31%）上有效，但 BB90 是扁 torus（3×15），路由代价方差大——局部 tie 之间有结构差异可被搜索利用。这与 §4 瓶颈分析一致：BB72/108 上 Pivot 选择贡献仅 2.6-15.6%，tie 之间的差异本就不显著。搜索宽度不能在没有信号的空间里凭空创造改善。
+
+**第二层：Ranker 贡献独立于 Beam Search。** 在三个码上，Ranker 在 Random Beam 基础上再降 19-57%。如果 Beam Search 是主要驱动力，Random Beam 应该接近 Ranker Beam——事实相反。搜索空间和排序信号的贡献已被分离，排序信号（Ranker）是主导因素。
+
+**第三层：Fill-in Beam 的恶化验证了 §3 的机制断裂。** §3 因果链分析证明：torus 上 col_deg → fill_in 接近断裂（r < 0.2），fill_in → gate 不显著（|r| < 0.05）。在 Grid 码上成立的因果链——低 fill-in → 短路径 → 少 SWAP → 低门数——在 torus 上不适用。因此将 fillin_est 作为唯一排序准则不仅无效，还会系统性误导 Beam Search：它把搜索推向 "fill-in 低 = gate 低" 的方向，而这个方向在 torus 上是错误的。Fill-in Beam 恶化 +56% 正是这一机制断裂在搜索层面的体现。
+
+**对比**：Ranker 学到的是超越 fillin_est 的组合信号——它不是 fillin_est predictor（否则 Fill-in Beam 应该接近 Ranker Beam），而是将 col_deg、n_targets、neighbor_deg 与全局矩阵状态结合，在 torus 特有的路由代价空间中找到更优的 pivot 排序。
+
+### 5.6 警告：per-code training 的局限性
+
+当前 Ranker 对每个码独立训练（BB72/90/108 各训各的）。实验结果是 **in-distribution**（同码训练、同码测试）。跨码泛化能力（例如 BB72+90 训练 → BB108 测试）尚未验证。在跨码泛化被证明之前，Ranker 应被视为 specialized heuristic 而非 general policy。这是 Phase 4（AlphaZero）的必要前提——见 §9 优先级排序。
 
 ---
 
@@ -272,6 +304,7 @@ Steane、RS d=3、Reed-Muller、Hamming 15,7 上 Oracle=MinDeg，V-Net 不会产
 5. **大码上自由度未闭合**：采样 Oracle 远优于 MinDeg+Random（gap 18-69%）。
 6. **V-Net 方向未被否定**：Step-0 tie-breaking V-Net 在 3 个码上训练（2 个激活，1 个 spread 不足）。当前模型仅实现部分潜力，未训练码的理论空间远大于 3-6%。
 7. **Large torus 上 Routing 开始支配问题**：BB 72 上 71%，BB 288 上 95%。Pivot 优化空间被压缩，路由成为主要瓶颈。
+8. **Ranker 的改善来自学习而非搜索**：消融实验（Random Beam / Fill-in Beam / Ranker Beam）分离了搜索贡献和学习贡献。Random Beam ≈ MinDeg mean 说明搜索宽度不创造信息；Fill-in Beam 恶化 21-58% 验证了 torus 上 fill-in → gate 的因果链断裂（§3）；Ranker 在 Random Beam 基础上再降 19-57%，证实排序信号来自多特征学习。
 
 ---
 
@@ -279,14 +312,14 @@ Steane、RS d=3、Reed-Muller、Hamming 15,7 上 Oracle=MinDeg，V-Net 不会产
 
 1. **BB90 的特殊性**：仅基于 5 个 BB 码的样本，多项式参数与 MinDeg 效果的关联是观察而非因果证明。需要在更多 BB 码上验证。
 2. **BB288 翻车机制未验证**：b=[2,7] 假说需要通过 pivot 位置热图或路径长度分布分析来确认。
-3. **Oracle 是采样下界**：BB 码的 Oracle 值来自 10k-50k 次随机采样，非 true optimum。报告的 gap 百分比应理解为下界估计。
+3. **Oracle 是采样下界，BB 90 上已被证实偏松**：BB 码的 Oracle 值来自 10k-50k 次随机采样，非 true optimum。BB 90 上 Ranker（1,257）已低于 50k 采样最优值（1,335），确认采样下界不够紧。在未获得 true optimum 的情况下，报告中的 gap 百分比应理解为下界估计。
 
 ---
 
 ## 8. 局限性
 
 1. **all-to-all 码的路由假设不真实**：这些码不天然嵌入 2D 硬件，报告的是纯代数代价。
-2. **V-Net 在 Step-0 tie-breaking 上仅评估了 3 个码**（RS d=5, BB72, Gross144），其中 Gross144 未激活（spread<5%）。在 BB90、BB108、BB288 上的表现未知。MCTS rollout V-Net（Steane 码）是本项目并行方向的独立成果（6.7× 加速），不属于本报告的 pivot tie-breaking 评估范围。
+2. **Ranker 为 per-code training，跨码泛化未验证**：当前 BB72/90/108 的 Ranker 各自独立训练和测试（in-distribution）。是否能在一个码上训练后迁移到另一个码（cross-code generalization）尚未实验。在此验证之前，Ranker 应视为 specialized heuristic。
 3. **BB 码的因果链结构不同于 grid 码**：torus 上 col_deg→fill_in 极弱（r < 0.2），说明 MinDeg 在这类码上的运作机制本质上不同于 grid 码上已验证的 fill-in 路径。BB 72 和 BB 288 上 MinDeg 策略的 col→fill 甚至为负值（−0.434, −0.106），进一步暗示度排序与 fill-in 方向在这个体制下是反向的。
 4. **电路深度为简化估计**：当前 depth ≈ total gates，未实现 qubit 依赖图的关键路径分析。
 
@@ -294,11 +327,13 @@ Steane、RS d=3、Reed-Muller、Hamming 15,7 上 Oracle=MinDeg，V-Net 不会产
 
 ## 9. 未来工作
 
-1. **MinDeg + MCTS V-Net 联合搜索**：本报告确立了 MinDeg 作为 pivot 选择的强基线。一个自然的下一步是将 MinDeg 嵌入 MCTS 搜索树中——用 MinDeg 限制每步的候选集（仅展开同 degree 列），然后用 Phase 1 的 MCTS rollout V-Net（Steane 码上已验证 6.7× 加速）估算每条 tie-breaking 路径的价值。预测效果：搜索树变窄 → 同时间搜更深 → 可能在 BB 码上找到更优的跨步 tie-breaking 组合。风险：MinDeg 已经大大压缩了随机方差，MCTS 的增量收益在 grid 码上可能有限，但在 torus 码上可能打开新的优化维度。
+1. **BB 288 + Gross 144 Ranker 训练**：BB 288 是唯一 MinDeg 反效的码——Ranker 在这个码上的表现将是最严格的压力测试。Gross 144 有已训练的 Step-0 V-Net（spread 不足未激活），跨步 Ranker 有可能解锁新的改善空间。
 
-2. **跨步 V-Net 架构**：当前 V-Net 仅作用于 Step 0。BB 码上 Oracle 与 MinDeg 的 30-69% 差距分散在全部消元步中，需要 multi-step 协调决策。可能的方案包括：(a) 用 RL/DAgger 训练 step-wise policy network；(b) 用 MCTS 直接搜索 MinDeg 约束下的跨步 tie-breaking 空间。
+2. **特征消融实验**：当前 13 维特征可能远多余——BB 90 上 4,250→1,257 的巨大改善是否仅由一个特征（如 fillin_est）驱动？消融维度包括：col_deg only / fillin_est only / n_targets only / 5 per-column only / 8 global only / 13 full / 13 linear。回答 "神经网络到底学到了什么"。
 
-3. **BB288 反例的机制验证**：通过 pivot qubit 位置热图和路径长度分布分析，确认 MinDeg 在大 torus 上退化的具体原因（多项式参数耦合 vs 单纯的 torus 尺寸效应）。
+3. **跨码泛化**：当前 Ranker 对每个码独立训练，本质仍是 specialized heuristic。真正有研究价值的是：在 BB72+90 上训练，在 BB108 上测试；在较小 BB 码上训练，在 BB288 上测试。如果 Ranker 特征无法跨码泛化，AlphaZero 路线的价值将大幅下降——因为无法面向未见过的码提供通用策略。
+
+4. **AlphaZero 路线（Policy + Value + MCTS）**：只有在 (2)+(3) 验证特征信号确实可学习且可泛化后，才值得升级到端到端学习。需要从 "MinDeg 候选 + 排序" 扩展到 Policy Net 直接输出 pivot。
 
 ---
 
@@ -334,6 +369,19 @@ python -u causal_chain.py --all --runs 100
 | `oracle_search.py` | 实验 ②③：Oracle 搜索 + CNOT/SWAP 分解 |
 | `bottleneck_analysis.py` | 实验 ④：瓶颈分解 |
 | `causal_chain.py` | 因果链 step-level 追踪（BB 码待补） |
+| `tie_rank_value_net.py` | Phase 3：Tie-Breaking Ranker + Beam Search |
 | `diagnose_288.py` | BB 288 Random vs MinDeg 诊断 |
 | `diagnose_col_deg.py` | 列度分布分析 |
 | `pivot_solver.py` | 通用流水线工具 |
+
+## C. Phase 3 数据
+
+```bash
+python -u tie_rank_value_net.py --code 90_10_10_BB_Code --topology bb-torus:3,15 --stage all --trajectories 1000 --rollouts 10
+python -u tie_rank_value_net.py --code 72_12_6_BB_Code --topology bb-torus:6,6 --stage all --trajectories 1000 --rollouts 10
+python -u tie_rank_value_net.py --code 108_12_6_BB_Code --topology bb-torus:6,9 --stage all --trajectories 1000 --rollouts 10
+```
+
+训练数据：`training_data/rank_*.json`  
+模型 checkpoint：`checkpoints/*_ranker.pt`
+
