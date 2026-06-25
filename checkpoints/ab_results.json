@@ -1,0 +1,24 @@
+{
+  "TaskA_TotalCost": {
+    "model_path": "checkpoints\\steane_vn_total.pt",
+    "metrics": {
+      "mae": 0.6327645778656006,
+      "mse": 0.6691831350326538,
+      "r2": 0.5346119403839111,
+      "pearson_r": 0.7323503275394806
+    },
+    "normalizer_mean": 12.321582794189453,
+    "normalizer_std": 1.22543203830719
+  },
+  "TaskB_RemainingCost": {
+    "model_path": "checkpoints\\steane_vn_remaining.pt",
+    "metrics": {
+      "mae": 0.8431543111801147,
+      "mse": 1.2373080253601074,
+      "r2": 0.7920459508895874,
+      "pearson_r": 0.8915315855347148
+    },
+    "normalizer_mean": 6.78997802734375,
+    "normalizer_std": 2.450266122817993
+  }
+}
